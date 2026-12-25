@@ -55,7 +55,7 @@ Selectors are [Playwright selectors](https://playwright.dev/docs/other-locators)
 - Chrome or Edge. The one you have is used, nothing is downloaded
 - An app that starts with a `dev`, `start` or `serve` script, or a folder with an `index.html`
 
-Tried with Vite and Next.js on macOS. Linux should work and is not tested yet. Windows is not supported yet.
+Works on macOS and Linux. Tried with Vite and Next.js. Windows is not supported yet.
 
 ## Good to know
 
