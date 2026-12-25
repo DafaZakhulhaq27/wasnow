@@ -49,6 +49,39 @@ npx wasnow --before-url https://example.com    # compare with production
 
 Selectors are [Playwright selectors](https://playwright.dev/docs/other-locators), so both `#menu` and `text=Log in` work.
 
+## Use it with your AI agent
+
+`wasnow` has no AI in it, but a coding agent can run it for you. This adds a [skill](skills/wasnow/SKILL.md) that tells the agent when to make the image, to look at it, and to ask you before uploading it:
+
+```sh
+npx skills add DafaZakhulhaq27/wasnow --global
+```
+
+It works in all your projects and adds nothing to the repository. To share it with your team instead, leave out `--global` and commit the files.
+
+The installer finds the agents you have. To pick one yourself, add its option:
+
+| Agent | Option | Call it by name |
+| --- | --- | --- |
+| Claude Code | `--agent claude-code` | `/wasnow` |
+| GitHub Copilot (CLI, VS Code) | `--agent github-copilot` | `/wasnow` |
+| Cursor | `--agent cursor` | `/wasnow` |
+| Codex | `--agent codex` | `$wasnow` |
+| Gemini CLI | `--agent gemini-cli` | "use the wasnow skill" |
+
+[Many other agents](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) work the same way. Then ask in your own words:
+
+> Make the sidebar narrower on phones and show me a before/after image.
+
+**Your agent has no skills?** Put this in its instructions file, such as `AGENTS.md` or `.github/copilot-instructions.md`:
+
+```md
+After a visible UI change, run `npx --yes wasnow <path of the page>` and look at
+the image it saves in `.wasnow/`. Ask me before uploading it anywhere.
+```
+
+**The command is blocked?** Some agents, such as Codex, run commands without network access. `wasnow` starts your app and a browser, so allow the command when the agent asks.
+
 ## Requirements
 
 - Node.js 22.13 or later, and git
