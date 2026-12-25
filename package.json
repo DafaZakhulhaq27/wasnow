@@ -1,6 +1,6 @@
 {
   "name": "wasnow",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "One command that turns your UI change into a before/after image for the pull request.",
   "type": "module",
   "bin": {
