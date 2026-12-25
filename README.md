@@ -3,10 +3,10 @@
 **One command turns your UI change into a before/after image for the pull request.**
 
 ```sh
-npx github:DafaZakhulhaq27/wasnow /settings
+npx wasnow /settings
 ```
 
-![Before: a long email address runs under the Editor badge. After: the address is cut off with an ellipsis.](docs/example.png)
+![Before: a long email address runs under the Editor badge. After: the address is cut off with an ellipsis.](https://raw.githubusercontent.com/DafaZakhulhaq27/wasnow/main/docs/example.png)
 
 You changed some CSS. The reviewer sees a diff and has to guess what it looks like. Taking the two screenshots yourself means stashing your work, starting the old version, finding the same spot twice and cropping both images the same way.
 
@@ -24,16 +24,14 @@ If nothing changed, it says so. That is a useful answer for a refactor.
 
 ## Usage
 
-`wasnow` is not on npm yet. Until it is, type `npx github:DafaZakhulhaq27/wasnow` where it says `wasnow` below.
-
 ```sh
-wasnow                            # the home page
-wasnow /settings /billing         # several pages
-wasnow --mobile --dark            # phone size, dark theme
-wasnow / --click "text=Log in"    # open a dialog or a menu first
-wasnow --base v2.1.0              # compare with a tag, branch or commit
-wasnow --after-url http://localhost:3000   # use the dev server you already have open
-wasnow --before-url https://example.com    # compare with production
+npx wasnow                            # the home page
+npx wasnow /settings /billing         # several pages
+npx wasnow --mobile --dark            # phone size, dark theme
+npx wasnow / --click "text=Log in"    # open a dialog or a menu first
+npx wasnow --base v2.1.0              # compare with a tag, branch or commit
+npx wasnow --after-url http://localhost:3000   # use the dev server you already have open
+npx wasnow --before-url https://example.com    # compare with production
 ```
 
 | Option | |
