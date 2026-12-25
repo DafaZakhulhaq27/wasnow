@@ -1,0 +1,46 @@
+{
+  "name": "wasnow",
+  "version": "0.1.0",
+  "description": "One command that turns your UI change into a before/after image for the pull request.",
+  "type": "module",
+  "bin": {
+    "wasnow": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "pull-request",
+    "before-after",
+    "screenshot",
+    "visual-diff",
+    "code-review",
+    "cli"
+  ],
+  "license": "MIT",
+  "author": "DafaZakhulhaq27",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DafaZakhulhaq27/wasnow.git"
+  },
+  "homepage": "https://github.com/DafaZakhulhaq27/wasnow#readme",
+  "bugs": "https://github.com/DafaZakhulhaq27/wasnow/issues",
+  "dependencies": {
+    "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pngjs": "^6.0.5",
+    "typescript": "^7.1.2"
+  }
+}
