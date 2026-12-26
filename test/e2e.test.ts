@@ -111,6 +111,59 @@ describe("wasnow", { concurrency: 4 }, () => {
     assert.ok(s.image("home.png").height > 1500 * 2, "--full was cropped");
   });
 
+  /** A phone screenshot: a header, a button in the given color, and empty space below. */
+  const screenshot = (button: number, width = 1080, height = 2400) => {
+    const png = new PNG({ width, height });
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const inButton = y >= 600 && y < 720 && x >= 200 && x < 800;
+        png.data.fill(y < 100 ? 40 : inButton ? button : 250, (y * width + x) * 4, (y * width + x) * 4 + 3);
+        png.data[(y * width + x) * 4 + 3] = 255;
+      }
+    }
+    return PNG.sync.write(png);
+  };
+  const addImages = (s: ReturnType<typeof setUp>, images: Record<string, Buffer | string>) => {
+    for (const [name, content] of Object.entries(images)) writeFileSync(join(s.repo, name), content);
+  };
+
+  test("compares two screenshots without git or an app", async (t) => {
+    const s = setUp(t, { "README.md": "a phone app" });
+    rmSync(join(s.repo, ".git"), { recursive: true });
+    addImages(s, { "old.png": screenshot(100), "Login screen.png": screenshot(180), "copy.png": screenshot(100) });
+
+    const { code, output } = await s.start("--before-image", "old.png", "--after-image", "Login screen.png").done;
+    assert.match(output, /Login screen\.png {2}\.wasnow\/login-screen\.png/);
+    assert.equal(code, 0);
+    assert.ok(s.image("login-screen.png").height < 1200, "image was not cropped");
+
+    const same = await s.start("--before-image", "old.png", "--after-image", "copy.png").done;
+    assert.match(same.output, /copy\.png {2}no visible change/);
+    assert.equal(same.code, 0);
+    assert.ok(!existsSync(join(s.repo, ".wasnow/copy.png")));
+  });
+
+  for (const [name, args, expected] of [
+    ["one screenshot is not enough", ["--after-image", "a.png"], /needed together/],
+    ["a page cannot be combined with screenshots", ["/settings", "--before-image", "a.png", "--after-image", "b.png"], /\/settings does not work with/],
+    ["--mobile cannot be combined with screenshots", ["--mobile", "--before-image", "a.png", "--after-image", "b.png"], /--mobile does not work with/],
+    ["screenshots of different devices", ["--before-image", "a.png", "--after-image", "wide.png"], /1080 and 1179 pixels wide/],
+    ["a missing screenshot", ["--before-image", "a.png", "--after-image", "nope.png"], /nope\.png: there is no such file/],
+    ["a screenshot that is not a PNG", ["--before-image", "a.png", "--after-image", "text.png"], /text\.png is not a PNG/],
+    ["a result on top of a screenshot", ["--before-image", "a.png", "--after-image", "b.png", "--out", "."], /would overwrite b\.png/],
+  ] as const) {
+    test(`explains ${name}`, async (t) => {
+      const s = setUp(t, { "README.md": "a phone app" });
+      const b = screenshot(180);
+      addImages(s, { "a.png": screenshot(100), "b.png": b, "wide.png": screenshot(180, 1179), "text.png": "not an image" });
+      const { code, output } = await s.start(...args).done;
+      assert.match(output, expected);
+      assert.doesNotMatch(output, /at .*\.ts:\d+/, "stack trace shown to the user");
+      assert.equal(code, 1);
+      assert.ok(readFileSync(join(s.repo, "b.png")).equals(b), "the screenshot was overwritten");
+    });
+  }
+
   test("the old version gets installed packages and .env files", async (t) => {
     const app = (label: string) => `
       const text = require("dep") + process.env.LABEL + ${JSON.stringify(label)};

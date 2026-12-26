@@ -25,6 +25,7 @@ Several pages can be given at once. Allow up to three minutes, because it starts
 | The change is in the dark theme | `--dark` |
 | The dev server is already running, and the app is Next.js | `--after-url http://localhost:3000` |
 | The app does not start with `dev`, `start` or `serve` | `--cmd "npm run web -- --port {port}"` |
+| It is a phone or desktop app, not a website | Take both screenshots yourself, then pass only `--before-image old.png --after-image new.png` |
 | Compare with something else than the start of the branch | `--base <branch, tag or commit>` |
 
 `npx --yes wasnow --help` lists the rest.

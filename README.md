@@ -39,6 +39,7 @@ npx wasnow --before-url https://example.com    # compare with production
 | `--base <ref>` | What to compare with. Default: where your branch left the main branch |
 | `--cmd <command>` | How to start the app. `{port}` becomes a free port |
 | `--before-url`, `--after-url` | Use a site that is already running |
+| `--before-image`, `--after-image` | Use two PNG screenshots you already have. Works with `--full` and `--out` only |
 | `--click <selector>` | Click this before the screenshot. Can be repeated |
 | `--wait <selector>` | Wait until this is visible |
 | `--mobile`, `--viewport <WxH>` | 390×844, or any size. Default: 1280×800 |
@@ -48,6 +49,30 @@ npx wasnow --before-url https://example.com    # compare with production
 | `--timeout <seconds>` | How long the app may take to start. Default: 120 |
 
 Selectors are [Playwright selectors](https://playwright.dev/docs/other-locators), so both `#menu` and `text=Log in` work.
+
+## Phone and desktop apps
+
+`wasnow` cannot start these for you. Take the two screenshots yourself, and it finds the change, crops both and puts them in one image:
+
+```sh
+npx wasnow --before-image old.png --after-image new.png
+```
+
+Take both on the same device or simulator. The clock in the status bar counts as a change, so set it to a fixed time first:
+
+```sh
+# Android
+adb shell settings put global sysui_demo_allowed 1
+adb shell am broadcast -a com.android.systemui.demo -e command enter
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200
+adb exec-out screencap -p > new.png
+
+# iOS simulator
+xcrun simctl status_bar booted override --time 12:00
+xcrun simctl io booted screenshot new.png
+```
+
+To get the normal status bar back, run `adb shell am broadcast -a com.android.systemui.demo -e command exit` or `xcrun simctl status_bar booted clear`.
 
 ## Use it with your AI agent
 
