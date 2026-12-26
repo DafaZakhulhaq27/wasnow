@@ -91,6 +91,40 @@ describe("wasnow", { concurrency: 4 }, () => {
     });
   }
 
+  /** Different on every load, in ways that the fixed clock and the stopped CSS animations do not cover. */
+  const noisy = (title: string) =>
+    page(`<div>${title}</div><div><span class="time" style="transition: opacity 5s"></span></div><div id="late"></div><div class="moving">moving</div>
+      <script>
+        const random = () => Math.floor(Math.random() * 1e9);
+        document.querySelector(".time").textContent = random();
+        // The page can replace the style at any time, and add elements late.
+        const moving = document.querySelector(".moving");
+        let x = random() % 500;
+        setInterval(() => moving.setAttribute("style", "margin-left:" + (x = (x + 7) % 500) + "px"), 16);
+        setTimeout(() => {
+          const root = document.querySelector("#late").attachShadow({ mode: "open" });
+          root.innerHTML = '<b class="avatar">' + random() + "</b>";
+        }, 300);
+      </script>`);
+  const HIDE_ALL = ["--hide", ".time", "--hide", ".avatar", "--hide", "text=moving"];
+  for (const [name, title, args, expected, exitCode] of [
+    ["content that is always different is a change", "Same", [], /home\.png/, 0],
+    ["--hide leaves it out", "Same", HIDE_ALL, /no visible change/, 0],
+    ["--hide keeps the real change", "New title", HIDE_ALL, /home\.png/, 0],
+    ["--hide with an element that is not there", "New title", ["--hide", "#nope", ...HIDE_ALL], /home\.png/, 0],
+    ["--hide explains a selector it does not understand", "Same", ["--hide", "div["], /Could not hide "div\["/, 1],
+  ] as const) {
+    test(name, async (t) => {
+      const s = setUp(t, { "index.html": noisy("Same"), "other.txt": "one" });
+      s.write("index.html", noisy(title));
+      s.write("other.txt", "two");
+      const { code, output } = await s.start("/", ...args).done;
+      assert.match(output, expected);
+      assert.equal(code, exitCode);
+      s.assertNoLeftovers();
+    });
+  }
+
   test("runs from a package inside a monorepo", async (t) => {
     const s = setUp(t, { ".gitignore": "node_modules\n", "apps/web/index.html": page("<div>Old</div>"), "index.html": page("root") });
     s.write("apps/web/index.html", page("<div>New</div>"));

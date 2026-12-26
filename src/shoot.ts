@@ -8,6 +8,8 @@ export interface ShotOptions {
   click: string[];
   /** Selector that must be visible before the screenshot. */
   wait?: string;
+  /** Selectors of elements to leave out of the screenshot. */
+  hide: string[];
   /** Clock shown to the page, the same for both sides. */
   now: number;
 }
@@ -24,6 +26,13 @@ const MAX_HEIGHT = 8000;
 
 /** Badges that dev servers draw on top of the page. */
 const DEV_BADGES = "#devtools-indicator { display: none !important }";
+
+/**
+ * Set on every element to hide. An attribute, because the page can replace a style or a class
+ * of the element at any time. Hidden elements keep their space, so the layout stays real.
+ */
+const HIDDEN = "data-wasnow-hidden";
+const HIDDEN_STYLE = `[${HIDDEN}] { opacity: 0 !important; transition: none !important }`;
 
 /** Use a browser that is already installed, so there is nothing to download. */
 export async function launchBrowser(): Promise<Browser> {
@@ -79,12 +88,21 @@ export async function shoot(browser: Browser, url: string, options: ShotOptions)
 
     // Clipped to the viewport width, so a page that overflows sideways keeps the same size.
     const capture = async () => {
+      // Every time, because the page may have added elements since the last one.
+      for (const selector of options.hide) {
+        await page
+          .locator(selector)
+          .evaluateAll((elements, name) => elements.forEach((element) => element.setAttribute(name, "")), HIDDEN)
+          .catch(() => {
+            throw new UserError(`Could not hide "${selector}" on ${url}`);
+          });
+      }
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
       return page.screenshot({
         fullPage: true,
         clip: { x: 0, y: 0, width: options.viewport.width, height: Math.min(Math.max(height, options.viewport.height), MAX_HEIGHT) },
         animations: "disabled",
-        style: DEV_BADGES,
+        style: `${DEV_BADGES}\n${HIDDEN_STYLE}`,
       });
     };
     // Wait until two screenshots in a row are the same.
