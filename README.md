@@ -39,6 +39,7 @@ npx wasnow --before-url https://example.com    # compare with production
 | `--base <ref>` | What to compare with. Default: where your branch left the main branch |
 | `--cmd <command>` | How to start the app. `{port}` becomes a free port |
 | `--before-url`, `--after-url` | Use a site that is already running |
+| `--before-image`, `--after-image` | Use two PNG screenshots you already have. Works with `--full` and `--out` only |
 | `--click <selector>` | Click this before the screenshot. Can be repeated |
 | `--wait <selector>` | Wait until this is visible |
 | `--mobile`, `--viewport <WxH>` | 390×844, or any size. Default: 1280×800 |
@@ -48,6 +49,30 @@ npx wasnow --before-url https://example.com    # compare with production
 | `--timeout <seconds>` | How long the app may take to start. Default: 120 |
 
 Selectors are [Playwright selectors](https://playwright.dev/docs/other-locators), so both `#menu` and `text=Log in` work.
+
+## Phone and desktop apps
+
+`wasnow` cannot start these for you. Take the two screenshots yourself, or let [your AI agent](#use-it-with-your-ai-agent) take them. It finds the change, crops both and puts them in one image:
+
+```sh
+npx wasnow --before-image old.png --after-image new.png
+```
+
+Take both on the same device or simulator. The clock in the status bar counts as a change, so set it to a fixed time first:
+
+```sh
+# Android
+adb shell settings put global sysui_demo_allowed 1
+adb shell am broadcast -a com.android.systemui.demo -e command enter
+adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200
+adb exec-out screencap -p > new.png
+
+# iOS simulator
+xcrun simctl status_bar booted override --time 12:00
+xcrun simctl io booted screenshot new.png
+```
+
+To get the normal status bar back, run `adb shell am broadcast -a com.android.systemui.demo -e command exit` or `xcrun simctl status_bar booted clear`.
 
 ## Use it with your AI agent
 
@@ -73,11 +98,16 @@ The installer finds the agents you have. To pick one yourself, add its option:
 
 > Make the sidebar narrower on phones and show me a before/after image.
 
+This also works for a phone app that runs in an emulator, in the iOS simulator or on an Android phone. The agent takes one screenshot before its first edit and one after it. Start the app in development mode first, and open the screen if the app has no deep links.
+
 **Your agent has no skills?** Put this in its instructions file, such as `AGENTS.md` or `.github/copilot-instructions.md`:
 
 ```md
 After a visible UI change, run `npx --yes wasnow <path of the page>` and look at
 the image it saves in `.wasnow/`. Ask me before uploading it anywhere.
+
+In a phone app, take a screenshot with adb or simctl before your first edit and one after it. Then run
+`npx --yes wasnow --before-image old.png --after-image new.png`.
 ```
 
 **The command is blocked?** Some agents, such as Codex, run commands without network access. `wasnow` starts your app and a browser, so allow the command when the agent asks.

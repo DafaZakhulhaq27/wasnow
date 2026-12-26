@@ -2,7 +2,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { parseArgs, styleText } from "node:util";
-import { comparePage } from "./compare.ts";
+import { compareImages, comparePage, type Result } from "./compare.ts";
 import { UserError } from "./errors.ts";
 import { checkoutBase, packageManager, repoRoot, resolveBase } from "./git.ts";
 import { detectCommand, serveFolder, startCommand, type Server } from "./server.ts";
@@ -24,6 +24,8 @@ Options
   --cmd <command>      how to start the app; {port} becomes a free port
   --before-url <url>   use a running site as "before", e.g. production
   --after-url <url>    use a running site as "after", e.g. your open dev server
+  --before-image <png> use two screenshots you already have, e.g. of a phone app.
+  --after-image <png>  Both are needed, and only --full and --out work with them
   --click <selector>   click this before the screenshot (repeatable)
   --wait <selector>    wait until this is visible
   --mobile             390×844 instead of 1280×800
@@ -61,11 +63,14 @@ function parseOptions() {
   try {
     return parseArgs({
       allowPositionals: true,
+      tokens: true,
       options: {
         base: { type: "string" },
         cmd: { type: "string" },
         "before-url": { type: "string" },
         "after-url": { type: "string" },
+        "before-image": { type: "string" },
+        "after-image": { type: "string" },
         click: { type: "string", multiple: true, default: [] },
         wait: { type: "string" },
         mobile: { type: "boolean", default: false },
@@ -82,9 +87,27 @@ function parseOptions() {
   }
 }
 
+const WORKS_WITH_IMAGES = ["before-image", "after-image", "full", "out"];
+
+/** The screenshots passed by the user, or null to take them from the app. */
+function parseImages({ values, tokens }: ReturnType<typeof parseOptions>): { before: string; after: string } | null {
+  const before = values["before-image"];
+  const after = values["after-image"];
+  if (before === undefined && after === undefined) return null;
+  if (!before || !after) throw new UserError("--before-image and --after-image are needed together");
+  for (const token of tokens) {
+    const ignored =
+      token.kind === "positional" ? token.value : token.kind === "option" && !WORKS_WITH_IMAGES.includes(token.name) ? token.rawName : null;
+    if (ignored) throw new UserError(`${ignored} does not work with --before-image and --after-image`);
+  }
+  return { before, after };
+}
+
 async function main(): Promise<void> {
-  const { values, positionals } = parseOptions();
+  const parsed = parseOptions();
+  const { values, positionals } = parsed;
   if (values.help) return void console.log(HELP);
+  const images = parseImages(parsed);
 
   const cwd = process.cwd();
   const paths = positionals.length ? positionals.map((path) => (path.startsWith("/") ? path : `/${path}`)) : ["/"];
@@ -106,7 +129,7 @@ async function main(): Promise<void> {
     return (await server).url;
   };
 
-  if (!beforeUrl || !afterUrl) {
+  if (!images && (!beforeUrl || !afterUrl)) {
     const root = await repoRoot(cwd);
     const command = values.cmd ?? (await detectCommand(cwd, await packageManager(cwd, root)));
     const start = (dir: string) => track(command === null ? serveFolder(dir) : startCommand(dir, command, timeout, interrupted.signal));
@@ -142,21 +165,29 @@ async function main(): Promise<void> {
     await writeFile(join(out, ".gitignore"), "*\n");
   }
 
-  const now = Date.now();
   let changed = 0;
-  console.log();
-  for (const path of paths) {
-    const result = await comparePage(browser, path, beforeUrl, afterUrl, {
-      viewport, now, out, dark: values.dark, full: values.full, click: values.click, wait: values.wait,
-    });
+  const report = (name: string, result: Result) => {
     if (result.kind === "changed") {
       changed++;
-      console.log(`${path}  ${styleText("bold", relative(cwd, result.file) || result.file)}`);
+      console.log(`${name}  ${styleText("bold", relative(cwd, result.file) || result.file)}`);
     } else if (result.kind === "same") {
-      console.log(`${path}  ${styleText("dim", "no visible change")}`);
+      console.log(`${name}  ${styleText("dim", "no visible change")}`);
     } else {
       process.exitCode = 1;
-      console.log(`${path}  ${styleText("yellow", `the new version answered ${result.status}, so there is nothing to show`)}`);
+      console.log(`${name}  ${styleText("yellow", `the new version answered ${result.status}, so there is nothing to show`)}`);
+    }
+  };
+
+  if (images) {
+    report(images.after, await compareImages(browser, images.before, images.after, { out, full: values.full }));
+  } else {
+    const now = Date.now();
+    console.log();
+    for (const path of paths) {
+      const result = await comparePage(browser, path, beforeUrl!, afterUrl!, {
+        viewport, now, out, dark: values.dark, full: values.full, click: values.click, wait: values.wait,
+      });
+      report(path, result);
     }
   }
   if (changed) console.log(`\nDrag the ${changed === 1 ? "image" : "images"} into your pull request.`);

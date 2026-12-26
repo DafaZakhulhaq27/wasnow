@@ -1,11 +1,13 @@
 ---
 name: wasnow
-description: Makes one before/after image of a UI change with the wasnow command. Use after changing how a web page looks (CSS, layout, components, text), when opening or updating a pull request with a visible change, or when the user asks for a before/after screenshot or wants to check that a refactor changed nothing visually.
+description: Makes one before/after image of a UI change with the wasnow command, for websites and for phone and desktop apps. Use after changing how a web page looks (CSS, layout, components, text), when opening or updating a pull request with a visible change, or when the user asks for a before/after screenshot or wants to check that a refactor changed nothing visually. For an app that is not a website (React Native, Expo, Flutter, Android, iOS, desktop), use it BEFORE the first edit to the UI, because the old screenshot has to be taken then.
 ---
 
 # Before/after image with wasnow
 
 `wasnow` starts the old and the new version of the app, takes the same screenshot of both, and saves one image cropped to what changed. It leaves the user's files and uncommitted changes alone.
+
+**Is it a phone or desktop app, not a website?** Follow [phone-apps.md](phone-apps.md) instead of step 1, starting before your first edit.
 
 ## 1. Run it
 
