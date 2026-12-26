@@ -52,7 +52,7 @@ Selectors are [Playwright selectors](https://playwright.dev/docs/other-locators)
 
 ## Phone and desktop apps
 
-`wasnow` cannot start these for you. Take the two screenshots yourself, and it finds the change, crops both and puts them in one image:
+`wasnow` cannot start these for you. Take the two screenshots yourself, or let [your AI agent](#use-it-with-your-ai-agent) take them. It finds the change, crops both and puts them in one image:
 
 ```sh
 npx wasnow --before-image old.png --after-image new.png
@@ -98,11 +98,16 @@ The installer finds the agents you have. To pick one yourself, add its option:
 
 > Make the sidebar narrower on phones and show me a before/after image.
 
+This also works for a phone app that runs in an emulator, in the iOS simulator or on an Android phone. The agent takes one screenshot before its first edit and one after it. Start the app in development mode first, and open the screen if the app has no deep links.
+
 **Your agent has no skills?** Put this in its instructions file, such as `AGENTS.md` or `.github/copilot-instructions.md`:
 
 ```md
 After a visible UI change, run `npx --yes wasnow <path of the page>` and look at
 the image it saves in `.wasnow/`. Ask me before uploading it anywhere.
+
+In a phone app, take a screenshot with adb or simctl before your first edit and one after it. Then run
+`npx --yes wasnow --before-image old.png --after-image new.png`.
 ```
 
 **The command is blocked?** Some agents, such as Codex, run commands without network access. `wasnow` starts your app and a browser, so allow the command when the agent asks.
