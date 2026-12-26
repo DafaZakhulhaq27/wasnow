@@ -82,6 +82,48 @@ the image it saves in `.wasnow/`. Ask me before uploading it anywhere.
 
 **The command is blocked?** Some agents, such as Codex, run commands without network access. `wasnow` starts your app and a browser, so allow the command when the agent asks.
 
+## Use it in GitHub Actions
+
+The action runs `wasnow` on every pull request and shows the images in a comment. The next push updates that comment. Without a visible change it does not comment.
+
+Save this as `.github/workflows/wasnow.yml`, and list your pages in `args`:
+
+```yaml
+name: wasnow
+
+on: pull_request
+
+permissions:
+  contents: write # to store the images
+  pull-requests: write # to comment
+
+concurrency:
+  group: wasnow-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasnow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: DafaZakhulhaq27/wasnow@v0
+        with:
+          args: /settings /billing --mobile
+```
+
+| Input | |
+| --- | --- |
+| `args` | Pages and options, the same as on the command line. Default: `/` |
+| `working-directory` | Folder of the app in a monorepo. Default: `.` |
+
+- **Environment variables** your app needs have to be set in the workflow, because `.env` files are not in the repository.
+- **The images** are stored in your repository under `refs/wasnow/`. They do not show up as a branch and are not downloaded by `git clone`. In a public repository they are public.
+- **Pull requests from forks** get no comment, because GitHub gives them a token that cannot write. Their images are in the artifacts of the run. Do not switch to `pull_request_target` to get around this: it would run the code of a stranger with a token that can change your repository.
+
 ## Requirements
 
 - Node.js 22.13 or later, and git

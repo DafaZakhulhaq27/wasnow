@@ -1,0 +1,73 @@
+name: wasnow
+description: Comments a before/after image of the UI change on the pull request.
+branding:
+  icon: image
+  color: green
+
+inputs:
+  args:
+    description: Pages and options, written the same as on the command line, such as "/settings --mobile".
+    default: /
+  working-directory:
+    description: Folder of the app in a monorepo.
+    default: .
+
+runs:
+  using: composite
+  steps:
+    - name: Find the old version
+      id: old
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        fail() { echo "::error::$1"; exit 1; }
+        [ "$GITHUB_EVENT_NAME" = pull_request ] || fail "wasnow only works in a workflow that runs on pull_request."
+        [ "$(node -p 'Boolean(process.features.typescript)')" = true ] || fail "wasnow needs Node.js 22.18 or later. Add actions/setup-node before it."
+
+        # GitHub checks out the pull request merged into its target. The first parent of
+        # that commit is the target without the pull request, which is the old version.
+        head=$(git rev-parse HEAD)
+        [ "$head" = "$GITHUB_SHA" ] || fail "wasnow needs the commit that actions/checkout picks by default. Remove its ref option."
+        base=$(git cat-file commit HEAD | sed -n '/^parent /{s///p;q;}')
+        # Only when it is missing: --depth would cut off the history of a full clone.
+        git cat-file -e "$base^{commit}" 2>/dev/null || git fetch --quiet --no-tags --depth=1 origin "$base"
+        echo "commit=$base" >> "$GITHUB_OUTPUT"
+
+    - name: Install wasnow
+      shell: bash
+      run: cd "$GITHUB_ACTION_PATH" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+    - name: Take the screenshots
+      id: images
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        WASNOW_ARGS: ${{ inputs.args || '/' }}
+        WASNOW_BASE: ${{ steps.old.outputs.commit }}
+        WASNOW_DIRECTORY: ${{ inputs.working-directory }}
+      run: |
+        WASNOW_FOLDER=$(mktemp -d "$RUNNER_TEMP/wasnow-XXXXXX")
+        export WASNOW_FOLDER
+        echo "folder=$WASNOW_FOLDER" >> "$GITHUB_OUTPUT"
+        # Tells the comments apart when a workflow uses this action more than once.
+        echo "key=$(printf '%s\n' "$WASNOW_DIRECTORY" "$WASNOW_ARGS" | git hash-object --stdin | cut -c1-8)" >> "$GITHUB_OUTPUT"
+        # xargs understands quotes, but does not run anything that is in the arguments.
+        xargs bash -c 'node --disable-warning=ExperimentalWarning "$GITHUB_ACTION_PATH/src/cli.ts" --base "$WASNOW_BASE" "$@" --out "$WASNOW_FOLDER"' wasnow <<< "$WASNOW_ARGS"
+
+    - name: Comment on the pull request
+      if: github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        WASNOW_FOLDER: ${{ steps.images.outputs.folder }}
+        WASNOW_KEY: ${{ steps.images.outputs.key }}
+      run: node --disable-warning=ExperimentalWarning "$GITHUB_ACTION_PATH/action/comment.ts"
+
+    # GitHub does not let a pull request from a fork write to the repository.
+    - name: Save the images of a fork
+      if: github.event.pull_request.head.repo.full_name != github.repository
+      uses: actions/upload-artifact@v7
+      with:
+        name: wasnow-${{ steps.images.outputs.key }}
+        path: ${{ steps.images.outputs.folder }}
+        if-no-files-found: ignore
