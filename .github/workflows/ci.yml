@@ -25,3 +25,20 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  # Runs the action itself. It comments when a pull request changes test/page.
+  action:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./
+        with:
+          working-directory: test/page
