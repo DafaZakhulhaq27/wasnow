@@ -21,6 +21,7 @@ Several pages can be given at once. Allow up to three minutes, because it starts
 | --- | --- |
 | The change is in a dialog, menu or tab | `--click "text=Log in"` (repeatable, Playwright selectors) |
 | The page loads its data late | `--wait "#chart"` |
+| Something is different every time, such as a random avatar or a time from the server | `--hide ".avatar"` (repeatable) |
 | The change is for phones | `--mobile` |
 | The change is in the dark theme | `--dark` |
 | The dev server is already running, and the app is Next.js | `--after-url http://localhost:3000` |

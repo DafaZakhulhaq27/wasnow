@@ -26,6 +26,7 @@ Options
   --after-url <url>    use a running site as "after", e.g. your open dev server
   --click <selector>   click this before the screenshot (repeatable)
   --wait <selector>    wait until this is visible
+  --hide <selector>    leave this out, e.g. a random avatar (repeatable)
   --mobile             390×844 instead of 1280×800
   --viewport <WxH>     any other size
   --dark               ask for the dark theme
@@ -68,6 +69,7 @@ function parseOptions() {
         "after-url": { type: "string" },
         click: { type: "string", multiple: true, default: [] },
         wait: { type: "string" },
+        hide: { type: "string", multiple: true, default: [] },
         mobile: { type: "boolean", default: false },
         viewport: { type: "string" },
         dark: { type: "boolean", default: false },
@@ -147,7 +149,7 @@ async function main(): Promise<void> {
   console.log();
   for (const path of paths) {
     const result = await comparePage(browser, path, beforeUrl, afterUrl, {
-      viewport, now, out, dark: values.dark, full: values.full, click: values.click, wait: values.wait,
+      viewport, now, out, dark: values.dark, full: values.full, click: values.click, wait: values.wait, hide: values.hide,
     });
     if (result.kind === "changed") {
       changed++;

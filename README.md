@@ -41,6 +41,7 @@ npx wasnow --before-url https://example.com    # compare with production
 | `--before-url`, `--after-url` | Use a site that is already running |
 | `--click <selector>` | Click this before the screenshot. Can be repeated |
 | `--wait <selector>` | Wait until this is visible |
+| `--hide <selector>` | Leave this out, such as a random avatar. It keeps its space. Can be repeated |
 | `--mobile`, `--viewport <WxH>` | 390×844, or any size. Default: 1280×800 |
 | `--dark` | Ask for the dark theme |
 | `--full` | Keep the whole page instead of cropping |
@@ -138,7 +139,7 @@ Works on macOS and Linux. Tried with Vite and Next.js. Windows is not supported 
 - **`.env` files** that git ignores are copied to the temporary folder, so the old version can start. The folder is deleted at the end, also after Ctrl+C.
 - **Both versions use the same database** and other services your `.env` points to.
 - **Pages behind a login** are not supported yet, unless `--click` is enough to get in.
-- **Random content**, such as a shuffled list, shows up as a change.
+- **Content that is different every time** shows up as a change, such as a random avatar, a time that the server renders, or an animation in JavaScript. Leave it out with `--hide`. Times rendered in the browser and CSS animations are no problem.
 - **Next.js** allows one dev server per folder. If yours is already running, pass it with `--after-url`.
 
 ## Development
