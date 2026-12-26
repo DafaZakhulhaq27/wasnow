@@ -37,7 +37,9 @@ If it cannot open a port, reach npm or start the browser, a sandbox is probably 
 The command prints where it saved each image, such as `.wasnow/settings.png`. Open it and check that it shows the change you meant to make and nothing you did not expect.
 
 - **"no visible change"** is a good result for a refactor. Otherwise you have the wrong page, or the change needs `--click`, `--wait`, `--mobile` or `--dark`.
-- **A change you did not expect** may be a bug in your work, or content that is random on every load. Find out which, and tell the user.
+- **A change you did not expect** needs a look at the code behind it:
+  - Content that is different on every load, such as a random avatar, a time from the server or an animation in JavaScript: run the same command again with `--hide` and a selector for exactly that element. Do this without asking, and tell the user what you hid.
+  - Anything else may be a bug in your work. Never hide it. Fix it or tell the user.
 
 ## 3. Hand it over
 

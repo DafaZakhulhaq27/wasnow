@@ -78,7 +78,9 @@ The installer finds the agents you have. To pick one yourself, add its option:
 
 ```md
 After a visible UI change, run `npx --yes wasnow <path of the page>` and look at
-the image it saves in `.wasnow/`. Ask me before uploading it anywhere.
+the image it saves in `.wasnow/`. If something in it is different on every load, such as
+a random avatar, run it again with `--hide <selector>` and tell me what you hid.
+Ask me before uploading it anywhere.
 ```
 
 **The command is blocked?** Some agents, such as Codex, run commands without network access. `wasnow` starts your app and a browser, so allow the command when the agent asks.
